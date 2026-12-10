@@ -23,7 +23,11 @@ requirements:
     - setuptools
   run:
     - python
-    - numpy
+    - if: match(python, "3.13.*")
+      then:
+        - numpy >=2.4.0,<2.5.0
+      else:
+        - numpy
 
 tests:
   - python:

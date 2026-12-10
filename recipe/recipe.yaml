@@ -1,5 +1,5 @@
 context:
-  version: "0.3.13"
+  version: "0.4.2"
 
 package:
   name: nanogemm
@@ -7,7 +7,7 @@ package:
 
 source:
   url: https://pypi.org/packages/source/n/nanogemm/nanogemm-${{ version }}.tar.gz
-  sha256: 9fc4b1c0a75e33ef87dc88de0111e6d517adf88c47bc75ac6fd12f6ce47bb72a
+  sha256: 23cae84977f681a4b6b9bb393880a17c7e052415cc3dd9a7c13c139241eccb41
   patches:
     - patches/0001-loosen-numpy-pin.patch
 

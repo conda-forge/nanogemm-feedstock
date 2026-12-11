@@ -1,5 +1,12 @@
 context:
   version: "0.4.2"
+  # Upstream declares `requires-python = ">=3.8"` and the conda build never
+  # compiles the optional C extension (setup.py drops `ext_modules` whenever
+  # CONDA_BUILD / RATTLER_BUILD / BUILD_PREFIX is set), so a single noarch
+  # artifact serves every interpreter conda-forge ships: CPython 3.8 through
+  # 3.15, the free-threaded builds (3.13t/3.14t/3.15t), PyPy 3.8/3.9, and
+  # future CPython 3.16 without a rebuild.
+  python_min: "3.8"
 
 package:
   name: nanogemm
@@ -10,30 +17,44 @@ source:
   sha256: 23cae84977f681a4b6b9bb393880a17c7e052415cc3dd9a7c13c139241eccb41
 
 build:
-  number: 0
-  script: ${{ PYTHON }} -m pip install . -vv
+  number: 1
+  noarch: python
+  script:
+    - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation --disable-pip-version-check
+  python:
+    entry_points:
+      - nanogemm = nanogemm.cli:main
+      - nanogemm-mcp = nanogemm.mcp_server:main_mcp
 
 requirements:
-  build:
-    - ${{ compiler('c') }}
-    - ${{ stdlib('c') }}
   host:
-    - python
+    - python ${{ python_min }}.*
     - pip
     - setuptools
   run:
-    - python
-    - if: match(python, "3.13.*")
-      then:
-        - numpy >=2.4.0,<2.5.0
-      else:
-        - numpy
+    - python >=${{ python_min }}
+    # numpy is a hard runtime dependency. The version has to be resolved by
+    # conda for the interpreter that is actually installed, so it cannot be
+    # pinned here (upstream pins are Python-version specific).
+    - numpy
+    # Upstream declares `typing-extensions>=4.0; python_version < "3.10"`.
+    # A single noarch artifact cannot carry a python-version conditional
+    # dependency, so it is declared for everyone; it is a tiny pure-Python
+    # package and conda picks a build that matches the interpreter.
+    - typing_extensions >=4.0
 
 tests:
   - python:
       imports:
         - nanogemm
       pip_check: true
+      # Exercise the declared floor and the newest interpreter available in
+      # the channel, so a broken python_min cannot slip through.
+      python_version:
+        - ${{ python_min }}.*
+        - "*"
+  - script:
+      - nanogemm --help
 
 about:
   homepage: https://github.com/eminsk/nanogemm
